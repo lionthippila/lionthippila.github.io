@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,8 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://images.weserv.nl" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
   <link rel="shortcut icon" href="favicon.png" type="image/x-icon">
   <link rel="apple-touch-icon" href="icon.png">
 
@@ -60,32 +58,58 @@
     /* Background decoration — matches index.html */
     .ambient {
       position: fixed;
-      width: 400px;
-      height: 400px;
+      width: 640px;
+      height: 640px;
       border-radius: 50%;
-      filter: blur(120px);
-      opacity: .13;
+      opacity: .12;
       pointer-events: none;
       z-index: -1;
+      /* Soft glow drawn as a gradient: no expensive blur() filter needed */
+      background: radial-gradient(circle, var(--glow) 0%, transparent 70%);
+      will-change: transform;
       animation: ambientFloat 12s ease-in-out infinite alternate;
     }
 
     .ambient-one {
-      background: #ff2638;
-      top: -160px;
-      left: -150px;
+      --glow: #ff2638;
+      top: -280px;
+      left: -270px;
     }
 
     .ambient-two {
-      background: #772cff;
-      bottom: -200px;
-      right: -150px;
+      --glow: #772cff;
+      bottom: -320px;
+      right: -270px;
       animation-delay: -5s;
     }
 
     @keyframes ambientFloat {
-      from { transform: translate(0,0); }
-      to { transform: translate(80px,50px); }
+      from { transform: translate3d(0,0,0); }
+      to { transform: translate3d(80px,50px,0); }
+    }
+
+    /* Phones: keep the glow but skip the constant animation */
+    @media (max-width: 700px) {
+      .ambient {
+        animation: none;
+        will-change: auto;
+      }
+    }
+
+    /* Inline SVG icons (replaces the Bootstrap Icons font) */
+    .icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-style: normal;
+      line-height: 1;
+    }
+
+    .icon svg {
+      display: block;
+      width: 1em;
+      height: 1em;
+      fill: currentColor;
     }
 
     /* Navbar */
@@ -518,14 +542,14 @@
   <div class="ambient ambient-two"></div>
 
   <!-- Background Music -->
-  <audio id="bg-audio" preload="auto" loop src="Heather.mp3"></audio>
+  <audio id="bg-audio" preload="metadata" loop src="Heather.mp3"></audio>
 
   <button class="music-toggle" id="music-toggle"
           type="button"
           aria-label="Play background music"
           aria-pressed="false"
           title="Play background music">
-    <i class="bi bi-play-fill" aria-hidden="true"></i>
+    <i class="icon" aria-hidden="true"><svg viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M91.2 36.9c-12.4-6.8-27.4-6.5-39.6.7S32 57.9 32 72v368c0 14.1 7.5 27.2 19.6 34.4s27.2 7.5 39.6.7l336-184c12.8-7 20.8-20.5 20.8-35.1s-8-28.1-20.8-35.1z"/></svg></i>
   </button>
 
   <!-- Lightbox -->
@@ -545,7 +569,7 @@
             id="lightbox-prev"
             type="button"
             aria-label="Previous image">
-      <i class="bi bi-chevron-left"></i>
+      <i class="icon"><svg viewBox="0 0 320 512" aria-hidden="true" focusable="false"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"/></svg></i>
     </button>
 
     <img id="lightbox-image" src="" alt="Gallery preview">
@@ -554,7 +578,7 @@
             id="lightbox-next"
             type="button"
             aria-label="Next image">
-      <i class="bi bi-chevron-right"></i>
+      <i class="icon"><svg viewBox="0 0 320 512" aria-hidden="true" focusable="false"><path d="M311.1 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L243.2 256 73.9 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"/></svg></i>
     </button>
 
     <div class="lightbox-counter" id="lightbox-counter"></div>
@@ -616,6 +640,34 @@
     const galleryGrid = document.getElementById("gallery-grid");
     const galleryStatus = document.getElementById("gallery-status");
 
+    // Cache the GitHub file list (the API allows only ~60 requests/hour per IP)
+    const galleryCacheKey = "lionthippila-gallery-v1";
+    const galleryCacheTtl = 30 * 60 * 1000; // 30 minutes
+
+    function readGalleryCache() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(galleryCacheKey));
+        if (cached && Number.isFinite(cached.time)
+            && Array.isArray(cached.images) && cached.images.length) {
+          return cached;
+        }
+      } catch (error) {
+        // Storage unavailable or corrupted: just ignore the cache
+      }
+      return null;
+    }
+
+    function writeGalleryCache(images) {
+      try {
+        localStorage.setItem(galleryCacheKey, JSON.stringify({
+          time: Date.now(),
+          images: images.map(file => ({ name: file.name, download_url: file.download_url }))
+        }));
+      } catch (error) {
+        // Ignore: cache is only an optimisation
+      }
+    }
+
     // Gallery image list
     const galleryImages = [];
 
@@ -673,11 +725,13 @@
       image.classList.add("is-loading");
       let usingOriginalImage = false;
 
+      // The grid only ever shows the small thumbnail.
+      // The full-size original is loaded later, only when the lightbox opens.
       image.addEventListener("load", () => {
         image.classList.remove("is-loading");
       }, { once: true });
 
-      // If the image optimizer is unavailable, fall back to the original.
+      // If the thumbnail fails, try the original directly.
       image.addEventListener("error", () => {
         if (!usingOriginalImage) {
           usingOriginalImage = true;
@@ -797,31 +851,42 @@
     async function loadGallery() {
       let images = [];
       let apiError = null;
+      const cached = readGalleryCache();
 
-      try {
-        const response = await fetch(galleryApiUrl, {
-          headers: {
-            Accept: "application/vnd.github+json"
+      if (cached && Date.now() - cached.time < galleryCacheTtl) {
+        // Fresh cache: no network request needed
+        images = cached.images;
+      } else {
+        try {
+          const response = await fetch(galleryApiUrl, {
+            headers: {
+              Accept: "application/vnd.github+json"
+            }
+          });
+
+          if (!response.ok) {
+            throw new Error(`GitHub API returned ${response.status}`);
           }
-        });
 
-        if (!response.ok) {
-          throw new Error(`GitHub API returned ${response.status}`);
+          const files = await response.json();
+
+          if (!Array.isArray(files)) {
+            throw new Error("The gallery folder response was not a file list");
+          }
+
+          images = files
+            .filter(isImageFile)
+            .sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true, sensitivity: "base" }));
+
+          if (images.length) writeGalleryCache(images);
+
+        } catch (error) {
+          console.error("Could not load gallery images.", error);
+          apiError = error;
+
+          // API failed (e.g. rate limit): fall back to the older cached list
+          if (cached) images = cached.images;
         }
-
-        const files = await response.json();
-
-        if (!Array.isArray(files)) {
-          throw new Error("The gallery folder response was not a file list");
-        }
-
-        images = files
-          .filter(isImageFile)
-          .sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true, sensitivity: "base" }));
-
-      } catch (error) {
-        console.error("Could not load gallery images.", error);
-        apiError = error;
       }
 
       // Local preview fallback
