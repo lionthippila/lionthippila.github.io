@@ -1,3 +1,13 @@
+/* Shared styles for the music button, theme picker and effects.
+   Injected here so every page gets them and page changes never remove them. */
+(function() {
+  const style = document.createElement("style");
+  style.id = "site-extras";
+  style.setAttribute("data-keep", "");
+  style.textContent = "/* ===== Music UI: progress ring, equalizer, hover label ===== */\n.music-toggle { overflow: visible; }\n.music-ring { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); pointer-events: none; overflow: visible; }\n.music-ring rect { fill: none; stroke-width: 2; }\n.music-ring-track { stroke: rgba(255,255,255,.07); }\n.music-ring-bar { stroke: hsl(var(--hue, 356), 100%, 64%); stroke-linecap: round; stroke-dasharray: 0 1000; transition: stroke-dasharray .4s linear; }\n.music-eq { display: none; align-items: flex-end; gap: 3px; height: 18px; }\n.music-eq b { display: block; width: 3px; height: 100%; border-radius: 2px; background: hsl(var(--hue, 356), 100%, 68%); transform-origin: bottom; animation: musicEq 1s ease-in-out infinite; }\n.music-eq b:nth-child(2) { animation-duration: .8s; animation-delay: -.4s; }\n.music-eq b:nth-child(3) { animation-duration: .9s; animation-delay: -.2s; }\n.music-eq b:nth-child(4) { animation-duration: 1.1s; animation-delay: -.65s; }\n@keyframes musicEq { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }\n.music-toggle[data-playing=\"true\"] .icon { display: none; }\n.music-toggle[data-playing=\"true\"] .music-eq { display: flex; }\n.music-toggle[data-playing=\"true\"]:hover .icon { display: inline-flex; }\n.music-toggle[data-playing=\"true\"]:hover .music-eq { display: none; }\n.music-label { position: absolute; right: calc(100% + 12px); top: 50%; transform: translate(8px, -50%); padding: 7px 12px; border: 1px solid rgba(255,255,255,.09); border-radius: 12px; background: rgba(15,15,20,.92); color: #fff; font-size: .78rem; font-weight: 600; letter-spacing: .3px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }\n.music-toggle:hover .music-label, .music-toggle:focus-visible .music-label { opacity: 1; transform: translate(0, -50%); }\n\n/* ===== Theme colour picker ===== */\n.theme-picker { position: fixed; left: 24px; bottom: 24px; z-index: 110; display: flex; align-items: center; height: 52px; border: 1px solid rgba(255,255,255,.09); border-radius: 16px; background: rgba(255,255,255,.055); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; }\n.theme-toggle { display: grid; place-items: center; width: 50px; height: 50px; border: 0; border-radius: 15px; background: none; color: inherit; font-size: 1.15rem; cursor: pointer; transition: color .3s, transform .3s; }\n.theme-toggle:hover { color: hsl(var(--hue, 356), 100%, 70%); transform: rotate(-8deg); }\n.theme-toggle svg { display: block; width: 1em; height: 1em; fill: currentColor; }\n.theme-dots { display: none; align-items: center; gap: 9px; padding: 0 14px 0 2px; }\n.theme-picker.open .theme-dots { display: flex; }\n.theme-dot { width: 20px; height: 20px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: hsl(var(--dot), 100%, 62%); cursor: pointer; transition: transform .2s, border-color .2s; }\n.theme-dot:hover { transform: scale(1.18); }\n.theme-dot[aria-pressed=\"true\"] { border-color: #fff; }\n.theme-toggle:focus-visible, .theme-dot:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }\n@media (max-width: 700px) { .theme-picker { left: 16px; bottom: 16px; } }\n\n/* ===== Page change: fade the old content out (new content animates in by itself) ===== */\nhtml.spa-leaving main, html.spa-leaving body > footer { opacity: 0; transform: translateY(10px); transition: opacity .16s ease, transform .16s ease; }\n\n/* ===== Secret: heart rain ===== */\n.heart-rain { position: fixed; inset: 0; z-index: 9999; overflow: hidden; pointer-events: none; }\n.heart-rain span { position: absolute; top: 0; line-height: 1; will-change: transform; animation: heartFall linear both; }\n@keyframes heartFall {\n  0% { transform: translate3d(0, -40px, 0) rotate(0deg); opacity: 0; }\n  10% { opacity: 1; }\n  100% { transform: translate3d(var(--drift), 108vh, 0) rotate(var(--spin)); opacity: .85; }\n}\n.egg-toast { position: fixed; left: 50%; bottom: 92px; z-index: 9999; padding: 10px 18px; border: 1px solid hsla(var(--hue, 356), 100%, 64%, .4); border-radius: 50px; background: rgba(15,15,20,.94); color: #fff; font-size: .85rem; font-weight: 600; white-space: nowrap; pointer-events: none; animation: eggToast 3.2s ease both; }\n@keyframes eggToast {\n  0% { opacity: 0; transform: translate(-50%, 14px); }\n  12%, 82% { opacity: 1; transform: translate(-50%, 0); }\n  100% { opacity: 0; transform: translate(-50%, -6px); }\n}\n";
+  document.head.appendChild(style);
+})();
+
 (function() {
   const audio = document.getElementById("bg-audio");
   const musicToggle = document.getElementById("music-toggle");
@@ -10,11 +20,39 @@
   const storageKey = "lionthippila-music-state";
   audio.volume = 0.05;
 
+  // --- Extra music UI: progress ring, equalizer bars and hover label ---
+  const musicTitle = (function() {
+    const file = (audio.getAttribute("src") || "").split("?")[0].split("/").pop();
+    let name = file;
+    try { name = decodeURIComponent(file); } catch (error) { /* keep raw name */ }
+    return name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") || "Music";
+  })();
+  const RING_LENGTH = 4 * (50 - 2 * 15) + 2 * Math.PI * 15; // rect 50x50, corner radius 15
+
+  musicToggle.insertAdjacentHTML("beforeend",
+    '<svg class="music-ring" viewBox="0 0 52 52" aria-hidden="true" focusable="false">' +
+      '<rect class="music-ring-track" x="1" y="1" width="50" height="50" rx="15"/>' +
+      '<rect class="music-ring-bar" x="1" y="1" width="50" height="50" rx="15"/>' +
+    '</svg>' +
+    '<span class="music-eq" aria-hidden="true"><b></b><b></b><b></b><b></b></span>' +
+    '<span class="music-label" aria-hidden="true"></span>');
+  const ringBar = musicToggle.querySelector(".music-ring-bar");
+  const musicLabel = musicToggle.querySelector(".music-label");
+
+  function updateRing() {
+    const hasDuration = Number.isFinite(audio.duration) && audio.duration > 0;
+    const progress = hasDuration ? audio.currentTime / audio.duration : 0;
+    ringBar.style.strokeDasharray = (progress * RING_LENGTH).toFixed(1) + " " + RING_LENGTH.toFixed(1);
+  }
+
   function updateMusicControl() {
     const isPlaying = !audio.paused;
     musicToggle.setAttribute("aria-pressed", String(isPlaying));
     musicToggle.setAttribute("aria-label", isPlaying ? "Pause background music" : "Play background music");
-    musicToggle.title = isPlaying ? "Pause background music" : "Play background music";
+    musicToggle.removeAttribute("title"); // the hover label replaces the native tooltip
+    musicToggle.dataset.playing = String(isPlaying);
+    musicLabel.textContent = (isPlaying ? "Pause" : "Play") + " \u00b7 " + musicTitle;
+    updateRing();
     if (musicIcon) musicIcon.innerHTML = isPlaying ? ICON_PAUSE : ICON_PLAY;
   }
 
@@ -48,6 +86,8 @@
 
   audio.addEventListener("play", updateMusicControl);
   audio.addEventListener("pause", updateMusicControl);
+  audio.addEventListener("timeupdate", updateRing);
+  audio.addEventListener("loadedmetadata", updateRing);
   audio.addEventListener("error", function() {
     musicToggle.setAttribute("aria-label", "Background music could not be loaded");
     musicToggle.title = "Background music could not be loaded";
@@ -90,6 +130,137 @@
   } else {
     audio.addEventListener("loadedmetadata", restorePlayback, { once: true });
   }
+})();
+
+
+/* ------------------------------------------------------------------
+   Site-wide extras: theme colour picker + secret heart rain.
+   Their elements are marked data-persist so they stay in place when
+   pages are swapped by the navigation code further down.
+   (Kept above the navigation code on purpose: listeners added here must
+   not be cleaned up when a page is left.)
+   ------------------------------------------------------------------ */
+(function() {
+  const THEME_ICON = "<svg viewBox=\"0 0 512 512\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M512 256v2.7c-.4 36.5-33.6 61.3-70.1 61.3H344c-26.5 0-48 21.5-48 48 0 3.4.4 6.7 1 9.9 2.1 10.2 6.5 20 10.8 29.9 6.1 13.8 12.1 27.5 12.1 42 0 31.8-21.6 60.7-53.4 62-3.5.1-7 .2-10.6.2-141.4 0-256-114.6-256-256S114.6 0 256 0s256 114.6 256 256m-384 32a32 32 0 1 0-64 0 32 32 0 1 0 64 0m0-96a32 32 0 1 0 0-64 32 32 0 1 0 0 64m160-96a32 32 0 1 0-64 0 32 32 0 1 0 64 0m96 96a32 32 0 1 0 0-64 32 32 0 1 0 0 64\"/></svg>";
+  const HUE_KEY = "lionthippila-hue";
+  const THEMES = [
+    { name: "Red", hue: 356 },
+    { name: "Orange", hue: 24 },
+    { name: "Green", hue: 145 },
+    { name: "Blue", hue: 212 },
+    { name: "Violet", hue: 268 },
+    { name: "Pink", hue: 322 }
+  ];
+
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  /* ---------- Theme colour picker ---------- */
+  function getHue() {
+    const raw = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hue"), 10);
+    return Number.isFinite(raw) ? raw : THEMES[0].hue;
+  }
+
+  const picker = document.createElement("div");
+  picker.className = "theme-picker";
+  picker.setAttribute("data-persist", "");
+  picker.innerHTML =
+    '<button class="theme-toggle" type="button" aria-label="Change theme colour" aria-expanded="false">' + THEME_ICON + '</button>' +
+    '<div class="theme-dots" role="group" aria-label="Theme colours">' +
+      THEMES.map(function(theme) {
+        return '<button class="theme-dot" type="button" style="--dot:' + theme.hue + '" data-hue="' + theme.hue +
+               '" aria-label="' + theme.name + '" aria-pressed="false"></button>';
+      }).join("") +
+    '</div>';
+  document.body.appendChild(picker);
+
+  const pickerToggle = picker.querySelector(".theme-toggle");
+
+  function markActive() {
+    const hue = getHue();
+    picker.querySelectorAll(".theme-dot").forEach(function(dot) {
+      dot.setAttribute("aria-pressed", String(Number(dot.dataset.hue) === hue));
+    });
+  }
+
+  function setHue(hue) {
+    document.documentElement.style.setProperty("--hue", String(hue));
+    try { localStorage.setItem(HUE_KEY, String(hue)); } catch (error) { /* storage unavailable */ }
+    markActive();
+  }
+
+  function setOpen(open) {
+    picker.classList.toggle("open", open);
+    pickerToggle.setAttribute("aria-expanded", String(open));
+  }
+
+  picker.addEventListener("click", function(event) {
+    const dot = event.target.closest(".theme-dot");
+    if (dot) {
+      setHue(Number(dot.dataset.hue));
+      return;
+    }
+    if (event.target.closest(".theme-toggle")) {
+      setOpen(!picker.classList.contains("open"));
+    }
+  });
+  document.addEventListener("click", function(event) {
+    if (!picker.contains(event.target)) setOpen(false);
+  });
+  document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") setOpen(false);
+  });
+  markActive();
+
+  /* ---------- Secret: click the LION_THIPPILA badge 5 times ---------- */
+  let badgeClicks = [];
+
+  function heartRain() {
+    if (prefersReducedMotion()) return;
+
+    const layer = document.createElement("div");
+    layer.className = "heart-rain";
+    layer.setAttribute("data-persist", "");
+    layer.setAttribute("aria-hidden", "true");
+
+    for (let n = 0; n < 28; n++) {
+      const heart = document.createElement("span");
+      heart.textContent = "\u2665\uFE0E";
+      heart.style.left = (Math.random() * 100).toFixed(1) + "%";
+      heart.style.fontSize = (14 + Math.random() * 22).toFixed(0) + "px";
+      heart.style.color = "hsl(var(--hue, 356), 100%, " + (58 + Math.random() * 18).toFixed(0) + "%)";
+      heart.style.animationDuration = (2.4 + Math.random() * 1.8).toFixed(2) + "s";
+      heart.style.animationDelay = (Math.random() * 1.2).toFixed(2) + "s";
+      heart.style.setProperty("--drift", ((Math.random() - 0.5) * 160).toFixed(0) + "px");
+      heart.style.setProperty("--spin", ((Math.random() - 0.5) * 120).toFixed(0) + "deg");
+      heart.addEventListener("animationend", function() {
+        heart.remove();
+        if (!layer.childElementCount) layer.remove();
+      }, { once: true });
+      layer.appendChild(heart);
+    }
+    document.body.appendChild(layer);
+
+    const toast = document.createElement("div");
+    toast.className = "egg-toast";
+    toast.setAttribute("data-persist", "");
+    toast.setAttribute("role", "status");
+    toast.textContent = "You found the secret \u2665 Thanks for visiting!";
+    toast.addEventListener("animationend", function() { toast.remove(); }, { once: true });
+    document.body.appendChild(toast);
+  }
+
+  document.addEventListener("click", function(event) {
+    if (!event.target.closest || !event.target.closest(".badge")) return;
+    const now = Date.now();
+    badgeClicks = badgeClicks.filter(function(time) { return now - time < 2500; });
+    badgeClicks.push(now);
+    if (badgeClicks.length >= 5) {
+      badgeClicks = [];
+      heartRain();
+    }
+  });
 })();
 
 
@@ -161,7 +332,7 @@
   }
 
   /* ---- Helpers ---- */
-  document.head.querySelectorAll("style").forEach(function(style) {
+  document.head.querySelectorAll("style:not([data-keep])").forEach(function(style) {
     style.setAttribute("data-spa", "");
   });
 
@@ -234,25 +405,44 @@
     });
     oldStyles.forEach(function(style) { style.remove(); });
 
-    // Body: remove everything except the <audio> (removing it would pause it)
+    // Body: remove the old content. Kept in place: the <audio> (removing it would
+    // pause it), data-persist UI, and the navbar (so it does not replay its
+    // entrance animation on every page change).
     document.body.className = doc.body.className;
+    const oldNav = document.querySelector("body > header.navbar");
     Array.from(document.body.childNodes).forEach(function(node) {
-      if (node !== audio) node.remove();
+      if (node === audio || node === oldNav) return;
+      if (node.nodeType === 1 && node.hasAttribute("data-persist")) return;
+      node.remove();
     });
+
+    let afterNav = false;
+    function place(node) {
+      if (oldNav && !afterNav) {
+        document.body.insertBefore(node, oldNav);
+      } else {
+        document.body.appendChild(node);
+      }
+    }
 
     const scripts = [];
     Array.from(doc.body.childNodes).forEach(function(node) {
       if (node.id === "bg-audio") return;
       if (node.id === "music-toggle") {
         toggle.className = node.className;
-        document.body.appendChild(toggle);
+        place(toggle);
         return;
       }
       if (node.nodeName === "SCRIPT") {
         scripts.push(node);
         return;
       }
-      document.body.appendChild(document.importNode(node, true));
+      if (oldNav && node.nodeName === "HEADER" && node.classList.contains("navbar")) {
+        oldNav.innerHTML = node.innerHTML; // update links / active state only
+        afterNav = true;
+        return;
+      }
+      place(document.importNode(node, true));
     });
 
     // Run the new page's scripts (each wrapped so its variables stay private)
@@ -273,17 +463,29 @@
 
   async function go(url, push) {
     const id = ++navId;
+    const root = document.documentElement;
+    const animate = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+    if (animate) root.classList.add("spa-leaving");
+
     try {
-      const html = await fetchPage(url);
+      // Fetch while the old content fades out (usually already prefetched)
+      const results = await Promise.all([
+        fetchPage(url),
+        animate ? new Promise(function(resolve) { nativeSetTimeout.call(window, resolve, 170); }) : null
+      ]);
       if (id !== navId) return;
-      const doc = new DOMParser().parseFromString(html, "text/html");
+
+      const doc = new DOMParser().parseFromString(results[0], "text/html");
       if (!doc.body) throw new Error("Invalid page");
 
       if (push) history.pushState({ spa: true }, "", url);
       currentKey = location.pathname + location.search;
       window.scrollTo(0, 0);
       await swapPage(doc);
+      root.classList.remove("spa-leaving");
     } catch (error) {
+      root.classList.remove("spa-leaving");
       console.error("Smooth navigation failed, doing a normal page load.", error);
       location.href = url;
     }
