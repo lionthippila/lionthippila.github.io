@@ -22,8 +22,8 @@
       --surface-hover: rgba(255,255,255,.09);
       --text: #f5f5f7;
       --muted: #92929e;
-      --accent: #ff454f;
-      --border: rgba(255,255,255,.09);
+      --accent: hsl(var(--hue), 100%, 64%);
+      --border: rgba(255,255,255,.09);  --hue: 356;
     }
 
     * {
@@ -46,8 +46,8 @@
       inset: 0;
       z-index: -1;
       background:
-        radial-gradient(circle at 75% 18%, rgba(255,69,79,.15), transparent 24rem),
-        radial-gradient(circle at 12% 72%, rgba(125,40,60,.10), transparent 28rem),
+        radial-gradient(circle at 75% 18%, hsla(var(--hue), 100%, 64%, .15), transparent 24rem),
+        radial-gradient(circle at 12% 72%, hsla(var(--hue), 52%, 32%, .10), transparent 28rem),
         linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
         linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
       background-size: auto, auto, 48px 48px, 48px 48px;
@@ -71,13 +71,13 @@
     }
 
     .ambient-one {
-      --glow: #ff2638;
+      --glow: hsl(var(--hue), 100%, 57%);
       top: -280px;
       left: -270px;
     }
 
     .ambient-two {
-      --glow: #772cff;
+      --glow: hsl(calc(var(--hue) - 90), 100%, 59%);
       bottom: -320px;
       right: -270px;
       animation-delay: -5s;
@@ -157,7 +157,7 @@
     }
 
     .nav-links a.active {
-      background: linear-gradient(135deg, #ff454f, #c91f35);
+      background: linear-gradient(135deg, hsl(var(--hue), 100%, 64%), hsl(var(--hue), 73%, 45%));
       color: #fff;
     }
 
@@ -182,10 +182,10 @@
       gap: 10px;
       margin-bottom: 20px;
       padding: 9px 16px;
-      border: 1px solid rgba(255,69,79,.25);
+      border: 1px solid hsla(var(--hue), 100%, 64%, .25);
       border-radius: 50px;
-      background: rgba(255,69,79,.07);
-      color: #ff777f;
+      background: hsla(var(--hue), 100%, 64%, .07);
+      color: hsl(var(--hue), 100%, 73%);
       font-size: .76rem;
       font-weight: 700;
       letter-spacing: 2px;
@@ -216,7 +216,7 @@
     }
 
     h1 span {
-      background: linear-gradient(120deg, #fff 20%, #ff858b 55%, #ff454f 100%);
+      background: linear-gradient(120deg, #fff 20%, hsl(var(--hue), 100%, 76%) 55%, hsl(var(--hue), 100%, 64%) 100%);
       background-clip: text;
       color: transparent;
       -webkit-background-clip: text;
@@ -247,34 +247,30 @@
       border-radius: 20px;
       background: #121218;
       cursor: pointer;
-      transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+      /* Hidden until scrolled into view (see IntersectionObserver in the script) */
       opacity: 0;
-      animation: galleryCardEnter .65s ease forwards;
+      translate: 0 22px;
+      scale: .985;
+      transition:
+        opacity .6s ease var(--d, 0s),
+        translate .6s ease var(--d, 0s),
+        scale .6s ease var(--d, 0s),
+        transform .3s ease,
+        border-color .3s ease,
+        box-shadow .3s ease;
     }
 
-    @keyframes galleryCardEnter {
-      from { opacity: 0; transform: translateY(22px) scale(.985); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+    .gallery-card.is-visible {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
     }
-
-    .gallery-card:nth-child(1) { animation-delay: .08s; }
-    .gallery-card:nth-child(2) { animation-delay: .14s; }
-    .gallery-card:nth-child(3) { animation-delay: .20s; }
-    .gallery-card:nth-child(4) { animation-delay: .26s; }
-    .gallery-card:nth-child(5) { animation-delay: .32s; }
-    .gallery-card:nth-child(6) { animation-delay: .38s; }
-    .gallery-card:nth-child(7) { animation-delay: .44s; }
-    .gallery-card:nth-child(8) { animation-delay: .50s; }
-    .gallery-card:nth-child(9) { animation-delay: .56s; }
-    .gallery-card:nth-child(10) { animation-delay: .62s; }
-    .gallery-card:nth-child(11) { animation-delay: .68s; }
-    .gallery-card:nth-child(12) { animation-delay: .74s; }
 
     .gallery-card:hover,
     .gallery-card:focus-visible {
       transform: translateY(-5px);
-      border-color: rgba(255,69,79,.5);
-      box-shadow: 0 14px 36px rgba(255,40,60,.12);
+      border-color: hsla(var(--hue), 100%, 64%, .5);
+      box-shadow: 0 14px 36px hsla(var(--hue), 100%, 58%, .12);
       outline: none;
     }
 
@@ -376,8 +372,8 @@
     .lightbox-close:hover,
     .lightbox-prev:hover,
     .lightbox-next:hover {
-      background: #ff454f;
-      border-color: #ff454f;
+      background: hsl(var(--hue), 100%, 64%);
+      border-color: hsl(var(--hue), 100%, 64%);
     }
 
     .lightbox-counter {
@@ -413,10 +409,10 @@
 
     .music-toggle:hover {
       transform: translateY(-6px) rotate(-4deg);
-      border-color: rgba(255,69,79,.5);
-      background: rgba(255,69,79,.12);
-      box-shadow: 0 8px 25px rgba(255,69,79,.12);
-      color: #ff737b;
+      border-color: hsla(var(--hue), 100%, 64%, .5);
+      background: hsla(var(--hue), 100%, 64%, .12);
+      box-shadow: 0 8px 25px hsla(var(--hue), 100%, 64%, .12);
+      color: hsl(var(--hue), 100%, 73%);
     }
 
     /* Footer */
@@ -431,7 +427,7 @@
     }
 
     footer span {
-      color: #ff6b75;
+      color: hsl(var(--hue), 100%, 71%);
     }
 
     @keyframes fade-up {
@@ -530,10 +526,68 @@
 
       .gallery-card {
         opacity: 1;
-        animation: none !important;
+        translate: none;
+        scale: none;
       }
     }
+
+    /* Random photo button */
+    .gallery-tools {
+      display: flex;
+      justify-content: center;
+      margin: -8px 0 28px;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 18px;
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      background: var(--surface);
+      color: #fff;
+      font: inherit;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .25s, background .25s, border-color .25s;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      transform: translateY(-3px);
+      border-color: hsla(var(--hue), 100%, 64%, .5);
+      background: hsla(var(--hue), 100%, 64%, .12);
+    }
+
+    .tool-btn:focus-visible {
+      outline: 2px solid hsl(var(--hue), 100%, 64%);
+      outline-offset: 3px;
+    }
+
+    .tool-btn:disabled {
+      opacity: .4;
+      cursor: default;
+    }
+
+    /* Lightbox gestures: swipe, double-tap zoom, drag to pan */
+    .lightbox {
+      touch-action: none;
+    }
+
+    .lightbox img {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      transform-origin: center;
+      cursor: zoom-in;
+    }
+
+    .lightbox img.is-zoomed {
+      cursor: grab;
+    }
   </style>
+  <script>try{var h=localStorage.getItem("lionthippila-hue");if(h&&/^\d{1,3}$/.test(h))document.documentElement.style.setProperty("--hue",h)}catch(e){}</script>
 </head>
 
 <body>
@@ -607,6 +661,13 @@
       Loading images...
     </p>
 
+    <div class="gallery-tools">
+      <button class="tool-btn" id="random-btn" type="button" disabled>
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M403.8 34.4c12-5 25.7-2.2 34.9 6.9l64 64c6 6 9.4 14.1 9.4 22.6s-3.4 16.6-9.4 22.6l-64 64c-9.2 9.2-22.9 11.9-34.9 6.9S384 204.9 384 192v-32h-32c-10.1 0-19.6 4.7-25.6 12.8L294 216l-40-53.3 21.2-28.3C293.3 110.2 321.8 96 352 96h32V64c0-12.9 7.8-24.6 19.8-29.6M154 296l40 53.3-21.2 28.3C154.7 401.8 126.2 416 96 416H32c-17.7 0-32-14.3-32-32s14.3-32 32-32h64c10.1 0 19.6-4.7 25.6-12.8zm284.6 174.6c-9.2 9.2-22.9 11.9-34.9 6.9S384 460.9 384 448v-32h-32c-30.2 0-58.7-14.2-76.8-38.4L121.6 172.8c-6-8.1-15.5-12.8-25.6-12.8H32c-17.7 0-32-14.3-32-32s14.3-32 32-32h64c30.2 0 58.7 14.2 76.8 38.4l153.6 204.8c6 8.1 15.5 12.8 25.6 12.8h32v-32c0-12.9 7.8-24.6 19.8-29.6s25.7-2.2 34.9 6.9l64 64c6 6 9.4 14.1 9.4 22.6s-3.4 16.6-9.4 22.6l-64 64z"/></svg></span>
+        Random photo
+      </button>
+    </div>
+
     <section class="gallery-grid"
              id="gallery-grid"
              aria-label="Photo gallery"
@@ -678,6 +739,23 @@
 
     let currentImageIndex = 0;
     let previousFocusedElement = null;
+    let justGestured = false;
+
+    // Reveal cards as they scroll into view
+    const revealObserver = "IntersectionObserver" in window
+      ? new IntersectionObserver((entries) => {
+          let order = 0;
+
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+
+            // Small stagger for cards that appear together
+            entry.target.style.setProperty("--d", `${Math.min(order++, 8) * 60}ms`);
+            entry.target.classList.add("is-visible");
+            revealObserver.unobserve(entry.target);
+          });
+        }, { rootMargin: "0px 0px -6% 0px", threshold: 0.08 })
+      : null;
 
     // Check local preview
     function isLocalPreview() {
@@ -746,6 +824,12 @@
       card.append(image);
       galleryGrid.append(card);
 
+      if (revealObserver) {
+        revealObserver.observe(card);
+      } else {
+        card.classList.add("is-visible");
+      }
+
       galleryImages.push({
         url: originalUrl,
         name: file.name
@@ -779,6 +863,8 @@
 
       if (!image) return;
 
+      resetZoom();
+
       lightboxImage.alt = image.name;
       lightboxImage.decoding = "async";
       lightboxImage.fetchPriority = "high";
@@ -786,6 +872,14 @@
 
       lightboxCounter.textContent =
         `${currentImageIndex + 1} / ${galleryImages.length}`;
+
+      // Warm up the next photo so swiping feels instant
+      if (galleryImages.length > 1) {
+        const next = galleryImages[(currentImageIndex + 1) % galleryImages.length];
+        const preload = new Image();
+        preload.decoding = "async";
+        preload.src = next.url;
+      }
     }
 
     // Close Lightbox
@@ -796,6 +890,7 @@
       document.body.style.overflow = "";
 
       lightboxImage.src = "";
+      resetZoom();
 
       if (previousFocusedElement) {
         previousFocusedElement.focus();
@@ -825,7 +920,7 @@
 
     // Click outside image to close
     lightbox.addEventListener("click", (event) => {
-      if (event.target === lightbox) {
+      if (event.target === lightbox && !justGestured) {
         closeLightbox();
       }
     });
@@ -845,6 +940,150 @@
       if (event.key === "ArrowRight") {
         changeImage(1);
       }
+    });
+
+    // Lightbox gestures: swipe to change photo, double tap / double click to
+    // zoom, drag to pan while zoomed
+    const zoomLevel = 2.5;
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let pointerStart = null;
+    let lastTap = { time: 0, x: 0, y: 0 };
+
+    function clampPan() {
+      const limitX = lightboxImage.offsetWidth * (zoom - 1) / 2;
+      const limitY = lightboxImage.offsetHeight * (zoom - 1) / 2;
+      panX = Math.max(-limitX, Math.min(limitX, panX));
+      panY = Math.max(-limitY, Math.min(limitY, panY));
+    }
+
+    function applyZoom(animate) {
+      lightboxImage.style.transition = animate
+        ? "transform .25s ease"
+        : (zoom > 1 ? "none" : "");
+      lightboxImage.style.transform = zoom > 1
+        ? `translate(${panX}px, ${panY}px) scale(${zoom})`
+        : "";
+      lightboxImage.classList.toggle("is-zoomed", zoom > 1);
+    }
+
+    function resetZoom() {
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      applyZoom(false);
+    }
+
+    function toggleZoom(x, y) {
+      if (zoom > 1) {
+        zoom = 1;
+        panX = 0;
+        panY = 0;
+        applyZoom(true);
+        return;
+      }
+
+      // Zoom in around the tapped point
+      const rect = lightboxImage.getBoundingClientRect();
+      const offsetX = x - (rect.left + rect.width / 2);
+      const offsetY = y - (rect.top + rect.height / 2);
+
+      zoom = zoomLevel;
+      panX = -offsetX * (zoom - 1);
+      panY = -offsetY * (zoom - 1);
+      clampPan();
+      applyZoom(true);
+    }
+
+    function markGesture() {
+      // Stops the click that follows a swipe/drag from closing the lightbox
+      justGestured = true;
+      setTimeout(() => { justGestured = false; }, 60);
+    }
+
+    lightbox.addEventListener("pointerdown", (event) => {
+      if (event.target.closest("button")) return;
+
+      pointerStart = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        panX,
+        panY,
+        moved: false
+      };
+    });
+
+    lightbox.addEventListener("pointermove", (event) => {
+      if (!pointerStart || event.pointerId !== pointerStart.id) return;
+
+      const dx = event.clientX - pointerStart.x;
+      const dy = event.clientY - pointerStart.y;
+
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) pointerStart.moved = true;
+
+      if (zoom > 1 && pointerStart.moved) {
+        panX = pointerStart.panX + dx;
+        panY = pointerStart.panY + dy;
+        clampPan();
+        applyZoom(false);
+      }
+    });
+
+    lightbox.addEventListener("pointerup", (event) => {
+      if (!pointerStart || event.pointerId !== pointerStart.id) return;
+
+      const start = pointerStart;
+      pointerStart = null;
+
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+
+      // Swipe left / right
+      if (zoom === 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        markGesture();
+        lastTap.time = 0;
+        changeImage(dx < 0 ? 1 : -1);
+        return;
+      }
+
+      if (start.moved) {
+        markGesture();
+        return;
+      }
+
+      // Double tap / double click on the photo
+      if (event.target !== lightboxImage) return;
+
+      const now = Date.now();
+      const closeToLastTap = Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 30;
+
+      if (now - lastTap.time < 320 && closeToLastTap) {
+        lastTap.time = 0;
+        toggleZoom(event.clientX, event.clientY);
+      } else {
+        lastTap = { time: now, x: event.clientX, y: event.clientY };
+      }
+    });
+
+    lightbox.addEventListener("pointercancel", () => {
+      pointerStart = null;
+    });
+
+    // Random photo
+    const randomButton = document.getElementById("random-btn");
+
+    randomButton.addEventListener("click", () => {
+      if (!galleryImages.length) return;
+
+      let index = Math.floor(Math.random() * galleryImages.length);
+
+      if (galleryImages.length > 1 && index === currentImageIndex) {
+        index = (index + 1) % galleryImages.length;
+      }
+
+      openLightbox(index);
     });
 
     // Load gallery from GitHub
@@ -915,6 +1154,7 @@
 
       images.forEach((file, index) => addGalleryImage(file, index));
 
+      randomButton.disabled = galleryImages.length === 0;
       galleryGrid.setAttribute("aria-busy", "false");
     }
 
