@@ -314,6 +314,53 @@
       visibility: visible;
     }
 
+    .lightbox-loading {
+      position: absolute;
+      z-index: 1;
+      top: 50%;
+      left: 50%;
+      display: none;
+      width: min(280px, calc(100vw - 32px));
+      padding: 14px 16px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 14px;
+      background: rgba(15,15,20,.94);
+      color: #fff;
+      font-size: .85rem;
+      font-weight: 600;
+      transform: translate(-50%, -50%);
+    }
+
+    .lightbox.is-loading .lightbox-loading,
+    .lightbox.has-load-error .lightbox-loading {
+      display: block;
+    }
+
+    .lightbox-progress-track {
+      height: 5px;
+      margin-top: 10px;
+      overflow: hidden;
+      border-radius: 5px;
+      background: rgba(255,255,255,.16);
+    }
+
+    .lightbox-progress-bar {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: hsl(var(--hue), 100%, 64%);
+      transition: width .12s linear;
+    }
+
+    .lightbox-progress-bar.is-indeterminate {
+      width: 35%;
+      animation: lightboxProgress 1s ease-in-out infinite alternate;
+    }
+
+    @keyframes lightboxProgress {
+      to { transform: translateX(185%); }
+    }
+
     .lightbox img {
       display: block;
       max-width: 100%;
@@ -627,6 +674,12 @@
     </button>
 
     <img id="lightbox-image" src="" alt="Gallery preview">
+    <div class="lightbox-loading" id="lightbox-loading" role="status" aria-live="polite" aria-atomic="true">
+      <span id="lightbox-loading-text">Loading original image...</span>
+      <div class="lightbox-progress-track" aria-hidden="true">
+        <div class="lightbox-progress-bar" id="lightbox-progress-bar"></div>
+      </div>
+    </div>
 
     <button class="lightbox-next"
             id="lightbox-next"
@@ -722,7 +775,11 @@
       try {
         localStorage.setItem(galleryCacheKey, JSON.stringify({
           time: Date.now(),
-          images: images.map(file => ({ name: file.name, download_url: file.download_url }))
+          images: images.map(file => ({
+            name: file.name,
+            download_url: file.download_url,
+            size: Number.isFinite(file.size) ? file.size : null
+          }))
         }));
       } catch (error) {
         // Ignore: cache is only an optimisation
@@ -736,10 +793,15 @@
     const lightbox = document.getElementById("lightbox");
     const lightboxImage = document.getElementById("lightbox-image");
     const lightboxCounter = document.getElementById("lightbox-counter");
+    const lightboxLoadingText = document.getElementById("lightbox-loading-text");
+    const lightboxProgressBar = document.getElementById("lightbox-progress-bar");
 
     let currentImageIndex = 0;
     let previousFocusedElement = null;
     let justGestured = false;
+    let lightboxLoadController = null;
+    let lightboxLoadId = 0;
+    let lightboxObjectUrl = null;
 
     // Reveal cards as they scroll into view
     const revealObserver = "IntersectionObserver" in window
@@ -832,7 +894,8 @@
 
       galleryImages.push({
         url: originalUrl,
-        name: file.name
+        name: file.name,
+        size: Number.isFinite(file.size) ? file.size : null
       });
 
       card.addEventListener("click", () => {
@@ -868,7 +931,7 @@
       lightboxImage.alt = image.name;
       lightboxImage.decoding = "async";
       lightboxImage.fetchPriority = "high";
-      lightboxImage.src = image.url;
+      loadOriginalImage(image);
 
       lightboxCounter.textContent =
         `${currentImageIndex + 1} / ${galleryImages.length}`;
@@ -882,9 +945,111 @@
       }
     }
 
+    async function loadOriginalImage(image) {
+      if (lightboxLoadController) lightboxLoadController.abort();
+      if (lightboxObjectUrl) {
+        URL.revokeObjectURL(lightboxObjectUrl);
+        lightboxObjectUrl = null;
+      }
+
+      const loadId = ++lightboxLoadId;
+      lightboxImage.removeAttribute("src");
+      lightbox.classList.add("is-loading");
+      lightbox.classList.remove("has-load-error");
+      lightboxLoadingText.textContent = "Loading original image...";
+      lightboxProgressBar.style.width = "0";
+      lightboxProgressBar.classList.add("is-indeterminate");
+
+      lightboxImage.onload = function() {
+        if (loadId !== lightboxLoadId) return;
+        lightbox.classList.remove("is-loading", "has-load-error");
+        lightboxProgressBar.classList.remove("is-indeterminate");
+        lightboxProgressBar.style.width = "100%";
+      };
+
+      lightboxImage.onerror = function() {
+        if (loadId !== lightboxLoadId) return;
+        lightbox.classList.remove("is-loading");
+        lightbox.classList.add("has-load-error");
+        lightboxLoadingText.textContent = "Could not load original image.";
+      };
+
+      if (!/^https?:\/\//i.test(image.url) || !window.AbortController) {
+        lightboxImage.src = image.url;
+        return;
+      }
+
+      const controller = new AbortController();
+      lightboxLoadController = controller;
+
+      try {
+        const response = await fetch(image.url, { signal: controller.signal });
+        if (!response.ok) {
+          throw new Error(`Image request returned ${response.status}`);
+        }
+
+        const total = Number(response.headers.get("content-length")) || image.size || 0;
+        const reader = response.body && response.body.getReader
+          ? response.body.getReader()
+          : null;
+
+        if (!reader) {
+          const blob = await response.blob();
+          if (loadId !== lightboxLoadId) return;
+          lightboxProgressBar.classList.remove("is-indeterminate");
+          lightboxProgressBar.style.width = "100%";
+          lightboxObjectUrl = URL.createObjectURL(blob);
+          lightboxImage.src = lightboxObjectUrl;
+          return;
+        }
+
+        const chunks = [];
+        let received = 0;
+
+        while (true) {
+          const result = await reader.read();
+          if (result.done) break;
+          chunks.push(result.value);
+          received += result.value.byteLength;
+
+          if (total > 0) {
+            const percent = Math.min(100, Math.round(received / total * 100));
+            lightboxLoadingText.textContent = `Loading original image... ${percent}%`;
+            lightboxProgressBar.classList.remove("is-indeterminate");
+            lightboxProgressBar.style.width = `${percent}%`;
+          }
+        }
+
+        if (loadId !== lightboxLoadId) return;
+
+        const blob = new Blob(chunks, {
+          type: response.headers.get("content-type") || "application/octet-stream"
+        });
+        lightboxObjectUrl = URL.createObjectURL(blob);
+        lightboxImage.src = lightboxObjectUrl;
+      } catch (error) {
+        if (error.name === "AbortError" || loadId !== lightboxLoadId) return;
+        console.warn("Could not track original image download progress; loading it directly.", error);
+        lightboxImage.src = image.url;
+      } finally {
+        if (lightboxLoadController === controller) lightboxLoadController = null;
+      }
+    }
+
     // Close Lightbox
     function closeLightbox() {
+      lightboxLoadId++;
+      if (lightboxLoadController) {
+        lightboxLoadController.abort();
+        lightboxLoadController = null;
+      }
+      if (lightboxObjectUrl) {
+        URL.revokeObjectURL(lightboxObjectUrl);
+        lightboxObjectUrl = null;
+      }
+
       lightbox.classList.remove("active");
+      lightbox.classList.remove("is-loading", "has-load-error");
       lightbox.setAttribute("aria-hidden", "true");
 
       document.body.style.overflow = "";
